@@ -326,7 +326,7 @@
           flags.push({ key: m[1], defaultVal: m[2], options: enumMap[m[2]], kind: 'kv' });
         }
       }
-      for (const defMatch of body.matchAll(/\*\*`([A-Z][A-Z0-9_]+)=(ON|OFF)`\s*\(Default\)\*\*/g)) {
+      for (const defMatch of body.matchAll(/\*\*`([A-Z][A-Z0-9_]+)=(ON|OFF)`\s*\(Default\):?\*\*/g)) {
         const key = defMatch[1];
         if (!seen.has(key)) {
           seen.add(key);
