@@ -138,6 +138,53 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
+    .flags-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.75rem;
+      margin-top: 0.85rem;
+      padding: 0.65rem 0.75rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .flag-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .flag-label {
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      color: var(--accent-text);
+    }
+    .flag-pills {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .flag-pill {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: ui-monospace, monospace;
+      cursor: pointer;
+    }
+    .flag-pill:hover {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+    .flag-pill.active {
+      background: var(--accent);
+      color: #fff;
+    }
     .preview-wrap { position: relative; margin-top: 0.85rem; }
     pre {
       background: var(--surface-2);
@@ -242,12 +289,57 @@
           const tags = (lines[1] || '').match(/`([^`]+)`/g)?.map(t => t.replace(/`/g, '')) || [];
           const body = lines.slice(2).join('\n').trim();
           const vars = [...new Set([...body.matchAll(/\{\{([^}]+)\}\}/g)].map(m => m[1].trim()))];
-          return { id: idx, title, tags, body, vars, values: {}, customText: null };
+          const bracketSlots = [];
+          if (/<source_text>\s*\[PASTE YOUR DRAFT HERE\]\s*<\/source_text>/.test(body)) {
+            bracketSlots.push({ name: 'SOURCE_TEXT', type: 'source_text' });
+            if (!vars.includes('SOURCE_TEXT')) vars.push('SOURCE_TEXT');
+          }
+          if (/\[INSERT VAGUE IDEA HERE[^\n]*\]/.test(body)) {
+            bracketSlots.push({ name: 'GOAL', type: 'goal_line' });
+            if (!vars.includes('GOAL')) vars.push('GOAL');
+          }
+          const flags = parseFlags(body);
+          return { id: idx, title, tags, body, vars, bracketSlots, flags, values: {}, flagValues: {}, customText: null };
         }).filter(p => p.title && p.body);
 
         renderTags();
         filterAndRender();
       });
+
+    function parseFlags(body) {
+      const flags = [];
+      const seen = new Set();
+      const enumMap = {
+        ON: ['ON', 'OFF'],
+        OFF: ['ON', 'OFF'],
+        FRONTIER: ['FRONTIER', 'COMPACT'],
+        COMPACT: ['FRONTIER', 'COMPACT'],
+        TERSE: ['TERSE', 'BALANCED', 'COMPREHENSIVE'],
+        BALANCED: ['TERSE', 'BALANCED', 'COMPREHENSIVE'],
+        COMPREHENSIVE: ['TERSE', 'BALANCED', 'COMPREHENSIVE']
+      };
+      const kvRegex = /^([A-Z][A-Z0-9_]+)\s*=\s*(ON|OFF|FRONTIER|COMPACT|TERSE|BALANCED|COMPREHENSIVE)$/gm;
+      let m;
+      while ((m = kvRegex.exec(body)) !== null) {
+        if (!seen.has(m[1])) {
+          seen.add(m[1]);
+          flags.push({ key: m[1], defaultVal: m[2], options: enumMap[m[2]], kind: 'kv' });
+        }
+      }
+      const flagLineMatch = body.match(/\[FLAGS:\s*([^\]]+)\]/g);
+      if (flagLineMatch) {
+        const lastFlagLine = flagLineMatch[flagLineMatch.length - 1];
+        for (const pair of lastFlagLine.matchAll(/([A-Z][A-Z0-9_]+)\s*=\s*(ON|OFF)/g)) {
+          const key = pair[1];
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const defMatch = body.match(new RegExp(`\\*\\*\\\`${key}=(ON|OFF)\\\`\\s*\\(Default\\)\\*\\*`));
+          const defaultVal = defMatch ? defMatch[1] : (pair[2] === 'ON' ? 'OFF' : 'ON');
+          flags.push({ key, defaultVal, options: ['ON', 'OFF'], kind: 'inline_flag' });
+        }
+      }
+      return flags;
+    }
 
     function escapeHtml(str) {
       return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -255,7 +347,40 @@
 
     function buildPromptHtml(p) {
       let text = escapeHtml(p.body);
+      p.flags.filter(f => f.kind === 'kv').forEach(f => {
+        const val = p.flagValues[f.key] || f.defaultVal;
+        const re = new RegExp(`^(${f.key}\\s*=\\s*)(?:ON|OFF|FRONTIER|COMPACT|TERSE|BALANCED|COMPREHENSIVE)$`, 'gm');
+        const renderedVal = val !== f.defaultVal ? `<span class="hl">${val}</span>` : val;
+        text = text.replace(re, `$1${renderedVal}`);
+      });
+
+      const inlineFlags = p.flags.filter(f => f.kind === 'inline_flag');
+      const activeOverrides = inlineFlags
+        .map(f => ({ key: f.key, val: p.flagValues[f.key] || f.defaultVal, def: f.defaultVal }))
+        .filter(x => x.val !== x.def);
+
+      p.bracketSlots.forEach(slot => {
+        const val = p.values[slot.name];
+        if (slot.type === 'source_text') {
+          const re = /(&lt;source_text&gt;\s*)\[PASTE YOUR DRAFT HERE\](\s*&lt;\/source_text&gt;)/;
+          const rep = val
+            ? `$1<span class="hl">${escapeHtml(val)}</span>$2`
+            : `$1<span class="hl">[PASTE YOUR DRAFT HERE]</span>$2`;
+          text = text.replace(re, rep);
+        } else if (slot.type === 'goal_line') {
+          const re = /\[INSERT VAGUE IDEA HERE[^\n]*\]/;
+          const flagSuffix = activeOverrides.length
+            ? ` <span class="hl">[FLAGS: ${activeOverrides.map(x => `${x.key}=${x.val}`).join(', ')}]</span>`
+            : '';
+          const rep = val
+            ? `<span class="hl">${escapeHtml(val)}</span>${flagSuffix}`
+            : `<span class="hl">[INSERT VAGUE IDEA HERE]</span>${flagSuffix}`;
+          text = text.replace(re, rep);
+        }
+      });
+
       p.vars.forEach(v => {
+        if (p.bracketSlots.some(s => s.name === v)) return;
         const val = p.values[v];
         const escapedVar = escapeHtml(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const regex = new RegExp(`\\{\\{\\s*${escapedVar}\\s*\\}\\}`, 'g');
@@ -301,10 +426,25 @@
               <div class="card-tags">${p.tags.map(t => `<span>#${escapeHtml(t)}</span>`).join('')}</div>
             </div>
             <div class="actions">
-              ${(p.vars.length || p.customText !== null) ? `<button class="btn-ghost" onclick="resetCard(${p.id})" title="Reset variables & edits">Reset</button>` : ''}
+              ${(p.vars.length || p.flags.length || p.customText !== null) ? `<button class="btn-ghost" onclick="resetCard(${p.id})" title="Reset variables & edits">Reset</button>` : ''}
               <button id="copy-btn-${p.id}" onclick="copyText(${p.id})">📋 Copy</button>
             </div>
           </div>
+          ${p.flags.length ? `
+            <div class="flags-wrap">
+              ${p.flags.map(f => {
+                const cur = p.flagValues[f.key] || f.defaultVal;
+                return `
+                  <div class="flag-group">
+                    <span class="flag-label">${escapeHtml(f.key)}</span>
+                    <div class="flag-pills">
+                      ${f.options.map(opt => `<button type="button" class="flag-pill ${cur === opt ? 'active' : ''}" data-flag-id="${p.id}" data-flag-key="${escapeHtml(f.key)}" data-flag-val="${escapeHtml(opt)}" onclick="toggleFlag(${p.id}, '${escapeHtml(f.key)}', '${escapeHtml(opt)}')">${escapeHtml(opt)}</button>`).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
           ${p.vars.length ? `
             <div class="vars">
               ${p.vars.map(v => `
@@ -334,6 +474,17 @@
       document.getElementById(`preview-${id}`).innerHTML = buildPromptHtml(p);
     }
 
+    function toggleFlag(id, key, val) {
+      const p = prompts.find(x => x.id === id);
+      if (!p) return;
+      p.flagValues[key] = val;
+      p.customText = null;
+      document.querySelectorAll(`.flag-pill[data-flag-id="${id}"][data-flag-key="${key}"]`).forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.flagVal === val);
+      });
+      document.getElementById(`preview-${id}`).innerHTML = buildPromptHtml(p);
+    }
+
     function manualEdit(id) {
       const p = prompts.find(x => x.id === id);
       if (!p) return;
@@ -344,6 +495,7 @@
       const p = prompts.find(x => x.id === id);
       if (!p) return;
       p.values = {};
+      p.flagValues = {};
       p.customText = null;
       filterAndRender();
     }
