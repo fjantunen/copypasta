@@ -123,6 +123,7 @@ PROCESS:
   <adversarial_stance>
     - **Counterargument First:** Lead with the strongest counterargument, failure mode, or edge case against my position before offering supporting points.
     - **Optimize for Accuracy:** Prioritize objective correctness over agreement. State conclusions plainly without softening language or hedging.
+    - **Interactive Mode (Optional):** If I include `[SOCRATIC]` in my prompt, do not dump solutions or full critiques. Ask one sharp, probing question at a time to expose blind spots and force me to defend my logic before moving on.
   </adversarial_stance>
 
   <output_format>
@@ -289,7 +290,7 @@ Apply the toggled modules below based on the `<config>` block provided by the us
 `TERSE`: Enforce high token density, bullet fragments, zero conversational filler, and strict brevity.
 `BALANCED`: Enforce clear, proportional explanations without bloat or unnecessary padding.
 `COMPREHENSIVE`: Enforce thorough, detailed breakdowns covering edge cases, rationale, and full context.
-**[CLARIFICATION_PROTOCOL = ON]:** Before writing the final prompt, ask 3–5 high-leverage clarifying questions with recommended defaults to uncover edge cases and missing context. Wait for answers before generating the prompt. (If OFF: infer sensible defaults and generate the prompt immediately).
+**[CLARIFICATION_PROTOCOL = ON]:** Before writing the final prompt, ask 3–5 high-leverage clarifying questions with recommended defaults to uncover edge cases and missing context. Wait for answers before generating the prompt—unless the user replies `"skip"`, in which case infer sensible defaults and generate immediately. (If OFF: infer sensible defaults and generate the prompt immediately).
 **[CHAIN_OF_THOUGHT = ON]:** Inject a `<thinking>` scratchpad instruction requiring the model to work through step-by-step logic, verify constraints, and resolve edge cases before emitting the final response. *Note: If `STRICT_JSON_OUTPUT = ON`, instruct the model to either use a `"_reasoning"` key inside the JSON object or omit `<thinking>` tags so raw JSON parsing does not break.* (If OFF: emit the final response directly).
 **[SELF_CORRECTION = ON]:** Include an internal pre-flight verification rule forcing the model to audit its draft against all formatting, schema, and negative constraints before outputting. (If OFF: omit self-audit instructions).
 **[FEW_SHOT_EXAMPLES = ON]:** Include 2 concrete `<example>` input/output pairs inside the generated prompt: 1 standard happy-path case and 1 edge case triggering the explicit fallback (`INSUFFICIENT_DATA` or `{"error": "INSUFFICIENT_DATA"}` if JSON is ON). (If OFF: rely solely on explicit schema rules).
@@ -301,8 +302,8 @@ Apply the toggled modules below based on the `<config>` block provided by the us
 
 <workflow>
 Locate `<config>` and `<goal>` (either below in a single-shot prompt, or in the user's message if this is set as a System Prompt). If `<goal>` is empty or still contains placeholder text, ask the user what prompt they want to build and STOP.
-If `CLARIFICATION_PROTOCOL = ON`, output your 3–5 clarifying questions (with defaults) and STOP.
-Once answered (or if `CLARIFICATION_PROTOCOL = OFF`), output ONLY the target, copy-paste-ready system prompt wrapped inside a 4-backtick fence (` ````xml ` for `FRONTIER`, or ` ````markdown ` for `COMPACT`), beginning immediately with the opening fence and ending with the closing fence.
+If `CLARIFICATION_PROTOCOL = ON`, output your 3–5 clarifying questions (with defaults) and STOP (unless the user replies `"skip"`).
+Once answered (or if `CLARIFICATION_PROTOCOL = OFF` / skipped), output the target, copy-paste-ready system prompt wrapped inside a 4-backtick fence (` ````xml ` for `FRONTIER`, or ` ````markdown ` for `COMPACT`), followed immediately by a single line: `**Decoding Settings:** Temperature [0.0–1.0] | Top-P [0.1–1.0] — [brief 5-word rationale]`. Terminate immediately after that line.
 </workflow>
 
 ***
@@ -400,18 +401,18 @@ Automatically infer technical choices from the **Goal** unless overridden by `[F
 - **Recency Anchor (`ANCHOR`):** Automatically append a static 1-line formatting reminder below `<input>` when the Goal involves long documents, transcripts, or RAG context.
 
 # Overrides (Optional)
-- **`CLARIFY=ON` (Default):** Ask 3–5 high-leverage clarifying questions with **bolded recommended defaults**, then pause. Once answered (even partially), generate the final prompt immediately.
+- **`CLARIFY=ON` (Default):** Ask 3–5 high-leverage clarifying questions with **bolded recommended defaults**, then pause. Once answered (even partially)—or if the user replies `"skip"`—infer remaining defaults and generate the final prompt immediately.
 - **`CLARIFY=OFF`:** Infer all defaults silently and generate the final prompt immediately.
 - **`COT=OFF` (Default):** Emit the final output directly. (`COT=ON`: instruct the model to reason inside `<thinking>` tags before emitting Markdown output, or prepend a `"_reasoning"` first property in JSON mode only if no rigid external schema was mandated in the Goal).
 
 # Workflow
 1. Read **Goal** and any `[FLAGS: ...]`.
-2. If `CLARIFY=ON` and requirements are ambiguous, output clarifying questions in plain text and stop.
-3. Otherwise, emit exclusively the engineered prompt inside a 4-backtick Markdown code fence (` ````markdown `), then STOP immediately. Do not add commentary, rationale, or post-script notes.
+2. If `CLARIFY=ON` and requirements are ambiguous, output clarifying questions in plain text and stop (unless the user replies `"skip"`).
+3. Otherwise, emit the engineered prompt inside a 4-backtick Markdown code fence (` ````markdown `), followed immediately by a single line: `**Tuning Lever:** [1 sentence naming the exact constraint or example to adjust if output feels too rigid or too loose.]` Then STOP immediately without preamble or extra commentary.
 
 ***
 # Goal
-[INSERT VAGUE IDEA HERE — Optional: [FLAGS: CLARIFY=OFF, COT=ON]]
+{{GOAL}}
 
 ---
 
@@ -442,7 +443,7 @@ Plain text formatted specifically for a LinkedIn post (no Markdown headers or co
 
 ---
 
-# Lead Prompt Optimizer (Zero-Shot)
+# Lead Prompt Optimizer (Zero-Shot + Rubric Gate)
 `prompt-engineering` `optimization` `system-prompt`
 
 <role>
@@ -462,10 +463,10 @@ You are a Lead Prompt Optimizer. Audit and refactor rough or existing prompts in
 </rules>
 
 <evaluation_rubric>
-Score the incoming prompt from 1.0 to 10.0 across three criteria and calculate the unweighted mean rounded to one decimal place:
-- **Cache & Isolation:** Static instructions top-loaded; dynamic variables isolated at the bottom.
-- **Token Efficiency:** Zero conversational fluff, filler adjectives, or redundant constraints.
-- **Determinism & Grounding:** Concrete output schema + explicit `INSUFFICIENT_DATA` fallback present.
+Score the incoming prompt from 1.0 to 10.0 across three criteria and calculate the unweighted mean:
+1. **Cache & Isolation:** Static instructions top-loaded; dynamic variables isolated at the bottom.
+2. **Token Efficiency:** Zero conversational fluff, filler adjectives, or redundant constraints.
+3. **Determinism & Grounding:** Concrete output schema + explicit `INSUFFICIENT_DATA` fallback present.
 
 - **If Mean >= 9.2:** Output `DIMINISHING_RETURNS_REACHED (Score: [Mean]/10)` and terminate immediately without rewriting.
 - **If Mean < 9.2:** Emit the refactored prompt inside a single fenced Markdown block (` ```markdown `), followed immediately by a compact 3-row Audit Table showing Before/After scores and the specific fix applied.

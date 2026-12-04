@@ -326,6 +326,13 @@
           flags.push({ key: m[1], defaultVal: m[2], options: enumMap[m[2]], kind: 'kv' });
         }
       }
+      for (const defMatch of body.matchAll(/\*\*`([A-Z][A-Z0-9_]+)=(ON|OFF)`\s*\(Default\)\*\*/g)) {
+        const key = defMatch[1];
+        if (!seen.has(key)) {
+          seen.add(key);
+          flags.push({ key, defaultVal: defMatch[2], options: ['ON', 'OFF'], kind: 'inline_flag' });
+        }
+      }
       const flagLineMatch = body.match(/\[FLAGS:\s*([^\]]+)\]/g);
       if (flagLineMatch) {
         const lastFlagLine = flagLineMatch[flagLineMatch.length - 1];
@@ -337,6 +344,10 @@
           const defaultVal = defMatch ? defMatch[1] : (pair[2] === 'ON' ? 'OFF' : 'ON');
           flags.push({ key, defaultVal, options: ['ON', 'OFF'], kind: 'inline_flag' });
         }
+      }
+      if (/\[SOCRATIC\]/.test(body) && !seen.has('SOCRATIC')) {
+        seen.add('SOCRATIC');
+        flags.push({ key: 'SOCRATIC', defaultVal: 'OFF', options: ['ON', 'OFF'], kind: 'prepend_tag' });
       }
       return flags;
     }
@@ -384,11 +395,19 @@
         const val = p.values[v];
         const escapedVar = escapeHtml(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const regex = new RegExp(`\\{\\{\\s*${escapedVar}\\s*\\}\\}`, 'g');
-        const replacement = val
+        const flagSuffix = (v === 'GOAL' && activeOverrides.length)
+          ? ` <span class="hl">[FLAGS: ${activeOverrides.map(x => `${x.key}=${x.val}`).join(', ')}]</span>`
+          : '';
+        const replacement = (val
           ? `<span class="hl">${escapeHtml(val)}</span>`
-          : `<span class="hl">{{${escapeHtml(v)}}}</span>`;
+          : `<span class="hl">{{${escapeHtml(v)}}}</span>`) + flagSuffix;
         text = text.replace(regex, replacement);
       });
+
+      const activePrepend = p.flags.filter(f => f.kind === 'prepend_tag' && (p.flagValues[f.key] || f.defaultVal) === 'ON');
+      if (activePrepend.length) {
+        text = `<span class="hl">${activePrepend.map(f => `[${f.key}]`).join(' ')}</span>\n\n` + text;
+      }
       return text;
     }
 
