@@ -245,6 +245,19 @@
       padding: 6px 10px;
     }
     button.btn-ghost:hover { border-color: var(--muted); color: var(--text); }
+    button.btn-launch {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.btn-launch:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+    }
     .toast {
       position: fixed;
       bottom: 20px;
@@ -446,6 +459,8 @@
             </div>
             <div class="actions">
               ${(p.vars.length || p.flags.length || p.customText !== null) ? `<button class="btn-ghost" onclick="resetCard(${p.id})" title="Reset variables & edits">Reset</button>` : ''}
+              <button class="btn-launch" onclick="copyAndLaunch(${p.id}, 'chatgpt')" title="Copy & Open in ChatGPT">ChatGPT ↗</button>
+              <button class="btn-launch" onclick="copyAndLaunch(${p.id}, 'gemini')" title="Copy & Open in Gemini (Paste ready)">Gemini ↗</button>
               <button id="copy-btn-${p.id}" onclick="copyText(${p.id})">📋 Copy</button>
             </div>
           </div>
@@ -517,6 +532,36 @@
       p.flagValues = {};
       p.customText = null;
       filterAndRender();
+    }
+
+    function getRenderedPromptText(id) {
+      const pre = document.getElementById(`preview-${id}`);
+      return pre ? pre.innerText.trim() : '';
+    }
+
+    async function copyAndLaunch(id, target) {
+      const text = getRenderedPromptText(id);
+      if (!text) return;
+
+      await navigator.clipboard.writeText(text);
+
+      const toast = document.getElementById('toast');
+      toast.textContent = target === 'gemini' ? 'Copied! Paste in Gemini (Ctrl/Cmd+V)' : 'Copied! Opening ChatGPT...';
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+        toast.textContent = 'Copied to clipboard!';
+      }, 1600);
+
+      if (target === 'chatgpt') {
+        const encoded = encodeURIComponent(text);
+        const url = encoded.length <= 2000
+          ? `https://chatgpt.com/?q=${encoded}`
+          : 'https://chatgpt.com/';
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } else if (target === 'gemini') {
+        window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+      }
     }
 
     function copyText(id) {
