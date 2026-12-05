@@ -6,16 +6,16 @@
   <title>CopyPasta Vault</title>
   <style>
     :root {
-      --bg: #f0f5fb;
-      --surface: #ffffff;
-      --surface-2: #e6effa;
-      --border: #cbdcf0;
-      --accent: #4a8fe7;
-      --accent-soft: rgba(74, 143, 231, 0.14);
-      --accent-text: #255bb5;
+      --bg: #E2E8F0;
+      --surface: #FFFFFF;
+      --surface-2: #F8FAFC;
+      --border: #CBD5E1;
+      --accent: #2563EB;
+      --accent-soft: rgba(37, 99, 235, 0.14);
+      --accent-text: #1E40AF;
       --green: #10b981;
-      --text: #1e293b;
-      --muted: #5b708b;
+      --text: #0F172A;
+      --muted: #475569;
     }
     * { box-sizing: border-box; }
     body {
@@ -30,10 +30,10 @@
       position: sticky;
       top: 0;
       z-index: 10;
-      background: rgba(240, 245, 251, 0.9);
+      background: #E2E8F0;
       backdrop-filter: blur(10px);
       padding: 0.75rem 0 1rem;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid #CBD5E1;
       margin-bottom: 1.5rem;
     }
     .search-wrap { position: relative; }
@@ -67,32 +67,38 @@
     }
     .tag-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .tag-pill {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
+      background: #FFFFFF;
+      border: 1px solid #94A3B8;
+      color: #1E293B;
       padding: 4px 10px;
       border-radius: 99px;
       font-size: 12px;
       cursor: pointer;
       transition: all 0.15s;
     }
-    .tag-pill:hover, .tag-pill.active {
-      background: var(--accent-soft);
+    .tag-pill:hover {
+      background: var(--surface-2);
       border-color: var(--accent);
-      color: var(--accent-text);
+      color: #0F172A;
+    }
+    .tag-pill.active {
+      background: #1E40AF;
+      border-color: #1E40AF;
+      color: #FFFFFF;
+      font-weight: 600;
     }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
       border-radius: 12px;
       padding: 1.2rem;
       margin-bottom: 1rem;
-      box-shadow: 0 2px 8px rgba(37, 91, 181, 0.06);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
       transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
     }
     .card:hover {
-      border-color: #b2cbe8;
-      box-shadow: 0 6px 18px rgba(37, 91, 181, 0.09);
+      border-color: #94A3B8;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.09);
     }
     .card.copied {
       border-color: var(--green);
@@ -115,20 +121,21 @@
       gap: 0.65rem;
       margin-top: 0.85rem;
       padding: 0.75rem;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
       border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
     }
     .var-group { display: flex; flex-direction: column; gap: 4px; }
-    .var-group label { font-size: 11px; font-family: ui-monospace, monospace; color: var(--accent-text); }
+    .var-group label { font-size: 11px; font-family: ui-monospace, monospace; color: #0F172A; font-weight: 600; }
     .var-group textarea {
       padding: 7px 9px;
       font-size: 13px;
       font-family: ui-monospace, monospace;
       border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #0F172A;
       resize: vertical;
       min-height: 34px;
       line-height: 1.35;
@@ -144,9 +151,10 @@
       gap: 0.5rem 0.75rem;
       margin-top: 0.85rem;
       padding: 0.65rem 0.75rem;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
       border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
     }
     .flag-group {
       display: flex;
@@ -156,19 +164,20 @@
     .flag-label {
       font-size: 11px;
       font-family: ui-monospace, monospace;
-      color: var(--accent-text);
+      color: #0F172A;
+      font-weight: 600;
     }
     .flag-pills {
       display: inline-flex;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: #E2E8F0;
+      border: 1px solid #CBD5E1;
       border-radius: 6px;
       padding: 2px;
       gap: 2px;
     }
     .flag-pill {
-      background: transparent;
-      color: var(--muted);
+      background: #E2E8F0;
+      color: #475569;
       border: none;
       padding: 2px 7px;
       border-radius: 4px;
@@ -178,16 +187,30 @@
       cursor: pointer;
     }
     .flag-pill:hover {
-      background: var(--accent-soft);
-      color: var(--accent-text);
+      background: #CBD5E1;
+      color: #0F172A;
     }
     .flag-pill.active {
-      background: var(--accent);
-      color: #fff;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      color: #0F172A;
+      font-weight: 600;
+    }
+    .flag-pill.active[data-flag-val="ON"] {
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .flag-pill.active[data-flag-val="OFF"] {
+      background: #E2E8F0;
+      border-color: #94A3B8;
+      color: #475569;
+      font-weight: 600;
     }
     .preview-wrap { position: relative; margin-top: 0.85rem; }
     pre {
-      background: var(--surface-2);
+      background: #0F172A;
       padding: 12px 14px;
       border-radius: 8px;
       white-space: pre-wrap;
@@ -195,30 +218,38 @@
       font-size: 13.5px;
       line-height: 1.5;
       margin: 0;
-      border: 1px solid var(--border);
-      color: var(--text);
+      border: 1px solid #1E293B;
+      color: #F8FAFC;
       cursor: text;
     }
     pre:focus {
       outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
+      border-color: #38BDF8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
     }
     .edit-hint {
       position: absolute;
       right: 10px;
       bottom: 8px;
       font-size: 10px;
-      color: var(--muted);
+      color: #94A3B8;
       pointer-events: none;
-      opacity: 0.6;
+      opacity: 0.75;
     }
     .hl {
-      background: var(--accent-soft);
-      color: var(--accent-text);
+      background: rgba(56, 189, 248, 0.18);
+      color: #7DD3FC;
       padding: 1px 4px;
       border-radius: 4px;
       font-weight: 500;
+    }
+    .tok-xml {
+      color: #38BDF8;
+      font-weight: 600;
+    }
+    .tok-bold {
+      color: #FBBF24;
+      font-weight: 600;
     }
     .actions { display: flex; gap: 6px; flex-shrink: 0; }
     button {
@@ -449,6 +480,14 @@
       if (activePrepend.length) {
         text = `<span class="hl">${activePrepend.map(f => `[${f.key}]`).join(' ')}</span>\n\n` + text;
       }
+
+      text = text.split(/(<span class="hl">[\s\S]*?<\/span>)/g).map(chunk => {
+        if (chunk.startsWith('<span class="hl">')) return chunk;
+        return chunk
+          .replace(/(&lt;\/?[a-zA-Z_][a-zA-Z0-9_-]*(?:\s[^&]*?)?&gt;)/g, '<span class="tok-xml">$1</span>')
+          .replace(/(\*\*[^*\n]+\*\*)/g, '<span class="tok-bold">$1</span>');
+      }).join('');
+
       return text;
     }
 
