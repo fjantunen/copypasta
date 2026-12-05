@@ -158,32 +158,21 @@
       font-family: ui-monospace, monospace;
       color: var(--accent-text);
     }
-    .flag-pills {
-      display: inline-flex;
+    .flag-select {
       background: var(--surface);
+      color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 2px;
-      gap: 2px;
-    }
-    .flag-pill {
-      background: transparent;
-      color: var(--muted);
-      border: none;
-      padding: 2px 7px;
-      border-radius: 4px;
+      padding: 3px 8px;
       font-size: 11px;
       font-weight: 600;
       font-family: ui-monospace, monospace;
       cursor: pointer;
     }
-    .flag-pill:hover {
-      background: var(--accent-soft);
-      color: var(--accent-text);
-    }
-    .flag-pill.active {
-      background: var(--accent);
-      color: #fff;
+    .flag-select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
     .preview-wrap { position: relative; margin-top: 0.85rem; }
     pre {
@@ -298,15 +287,17 @@
             bracketSlots.push({ name: 'GOAL', type: 'goal_line' });
             if (!vars.includes('GOAL')) vars.push('GOAL');
           }
-          const flags = parseFlags(body);
-          return { id: idx, title, tags, body, vars, bracketSlots, flags, values: {}, flagValues: {}, customText: null };
+          const flags = parseFlags(body, vars);
+          const enumVars = new Set(flags.filter(f => f.kind === 'var_enum').map(f => f.varName));
+          const textVars = vars.filter(v => !enumVars.has(v));
+          return { id: idx, title, tags, body, vars, textVars, bracketSlots, flags, values: {}, flagValues: {}, customText: null };
         }).filter(p => p.title && p.body);
 
         renderTags();
         filterAndRender();
       });
 
-    function parseFlags(body) {
+    function parseFlags(body, vars = []) {
       const flags = [];
       const seen = new Set();
       const enumMap = {
@@ -348,6 +339,14 @@
       if (/\[SOCRATIC\]/.test(body) && !seen.has('SOCRATIC')) {
         seen.add('SOCRATIC');
         flags.push({ key: 'SOCRATIC', defaultVal: 'OFF', options: ['ON', 'OFF'], kind: 'prepend_tag' });
+      }
+      const modeVar = vars.find(v => /^MODE(_|$)/.test(v));
+      if (modeVar) {
+        const modeOpts = [...body.matchAll(/\*\*If `([A-Z0-9_]+)`:\*\*/g)].map(x => x[1]);
+        if (modeOpts.length) {
+          seen.add('MODE');
+          flags.push({ key: 'MODE', varName: modeVar, defaultVal: '', options: ['', ...modeOpts], kind: 'var_enum' });
+        }
       }
       return flags;
     }
@@ -452,21 +451,21 @@
           ${p.flags.length ? `
             <div class="flags-wrap">
               ${p.flags.map(f => {
-                const cur = p.flagValues[f.key] || f.defaultVal;
+                const cur = f.key in p.flagValues ? p.flagValues[f.key] : f.defaultVal;
                 return `
                   <div class="flag-group">
-                    <span class="flag-label">${escapeHtml(f.key)}</span>
-                    <div class="flag-pills">
-                      ${f.options.map(opt => `<button type="button" class="flag-pill ${cur === opt ? 'active' : ''}" data-flag-id="${p.id}" data-flag-key="${escapeHtml(f.key)}" data-flag-val="${escapeHtml(opt)}" onclick="toggleFlag(${p.id}, '${escapeHtml(f.key)}', '${escapeHtml(opt)}')">${escapeHtml(opt)}</button>`).join('')}
-                    </div>
+                    <label class="flag-label" for="flag-${p.id}-${escapeHtml(f.key)}">${escapeHtml(f.key)}</label>
+                    <select class="flag-select" id="flag-${p.id}-${escapeHtml(f.key)}" onchange="toggleFlag(${p.id}, '${escapeHtml(f.key)}', this.value)">
+                      ${f.options.map(opt => `<option value="${escapeHtml(opt)}" ${cur === opt ? 'selected' : ''}>${opt ? escapeHtml(opt) : 'Select mode...'}</option>`).join('')}
+                    </select>
                   </div>
                 `;
               }).join('')}
             </div>
           ` : ''}
-          ${p.vars.length ? `
+          ${p.textVars.length ? `
             <div class="vars">
-              ${p.vars.map(v => `
+              ${p.textVars.map(v => `
                 <div class="var-group">
                   <label>{{${escapeHtml(v)}}}</label>
                   <textarea rows="1" data-id="${p.id}" data-var="${escapeHtml(v)}" placeholder="Paste ${escapeHtml(v)}..." oninput="updateVar(this)">${escapeHtml(p.values[v] || '')}</textarea>
@@ -497,10 +496,11 @@
       const p = prompts.find(x => x.id === id);
       if (!p) return;
       p.flagValues[key] = val;
+      const flag = p.flags.find(f => f.key === key);
+      if (flag && flag.kind === 'var_enum') {
+        p.values[flag.varName] = val;
+      }
       p.customText = null;
-      document.querySelectorAll(`.flag-pill[data-flag-id="${id}"][data-flag-key="${key}"]`).forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.flagVal === val);
-      });
       document.getElementById(`preview-${id}`).innerHTML = buildPromptHtml(p);
     }
 
