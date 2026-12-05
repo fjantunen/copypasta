@@ -539,11 +539,27 @@
       return pre ? pre.innerText.trim() : '';
     }
 
-    async function copyAndLaunch(id, target) {
+    function copyToClipboardSync(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      if (!ok && navigator.clipboard) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+    }
+
+    function copyAndLaunch(id, target) {
       const text = getRenderedPromptText(id);
       if (!text) return;
 
-      await navigator.clipboard.writeText(text);
+      copyToClipboardSync(text);
 
       const toast = document.getElementById('toast');
       toast.textContent = target === 'gemini' ? 'Copied! Paste in Gemini (Ctrl/Cmd+V)' : 'Copied! Opening ChatGPT...';
