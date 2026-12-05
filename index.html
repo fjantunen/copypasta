@@ -275,6 +275,24 @@
       transition: all 0.2s;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
+    .vault-footer {
+      margin-top: 2.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .vault-footer details { cursor: pointer; }
+    .vault-footer summary { user-select: none; }
+    .vault-footer .footer-body {
+      margin-top: 0.6rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .vault-footer a { color: var(--accent-text); text-decoration: none; font-weight: 600; }
+    .vault-footer a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -287,6 +305,16 @@
   </div>
 
   <div id="list"></div>
+  <footer class="vault-footer">
+    <details>
+      <summary>Gemini <code>?q=</code> auto-fill userscript (optional)</summary>
+      <div class="footer-body">
+        <span>Install in Tampermonkey / Violentmonkey to let <strong>Gemini ↗</strong> prefill directly:</span>
+        <a href="gemini-url-prefill.user.js" target="_blank" rel="noopener">Install gemini-url-prefill.user.js</a>
+        <button type="button" class="btn-ghost" onclick="copyUserscript()">Copy Userscript</button>
+      </div>
+    </details>
+  </footer>
   <div class="toast" id="toast">Copied to clipboard!</div>
 
   <script>
@@ -461,6 +489,7 @@
               ${(p.vars.length || p.flags.length || p.customText !== null) ? `<button class="btn-ghost" onclick="resetCard(${p.id})" title="Reset variables & edits">Reset</button>` : ''}
               <button class="btn-launch" onclick="copyAndLaunch(${p.id}, 'chatgpt')" title="Copy & Open in ChatGPT">ChatGPT ↗</button>
               <button class="btn-launch" onclick="copyAndLaunch(${p.id}, 'aistudio')" title="Copy & Open in Google AI Studio">AI Studio ↗</button>
+              <button class="btn-launch" onclick="copyAndLaunch(${p.id}, 'gemini')" title="Copy & Open in Gemini (auto-fills with userscript, or paste)">Gemini ↗</button>
               <button id="copy-btn-${p.id}" onclick="copyText(${p.id})">📋 Copy</button>
             </div>
           </div>
@@ -562,7 +591,11 @@
       copyToClipboardSync(text);
 
       const toast = document.getElementById('toast');
-      toast.textContent = target === 'aistudio' ? 'Copied! Opening AI Studio...' : 'Copied! Opening ChatGPT...';
+      toast.textContent = target === 'aistudio'
+        ? 'Copied! Opening AI Studio...'
+        : target === 'gemini'
+          ? 'Copied! Opening Gemini...'
+          : 'Copied! Opening ChatGPT...';
       toast.classList.add('show');
       setTimeout(() => {
         toast.classList.remove('show');
@@ -580,7 +613,24 @@
           ? `https://aistudio.google.com/prompts/new_chat?prompt=${encoded}`
           : 'https://aistudio.google.com/prompts/new_chat';
         window.open(url, '_blank', 'noopener,noreferrer');
+      } else if (target === 'gemini') {
+        const url = encoded.length <= 2000
+          ? `https://gemini.google.com/app?q=${encoded}`
+          : 'https://gemini.google.com/app';
+        window.open(url, '_blank', 'noopener,noreferrer');
       }
+    }
+
+    async function copyUserscript() {
+      const code = await fetch('gemini-url-prefill.user.js?t=' + Date.now()).then(r => r.text());
+      copyToClipboardSync(code);
+      const toast = document.getElementById('toast');
+      toast.textContent = 'Userscript copied!';
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+        toast.textContent = 'Copied to clipboard!';
+      }, 1600);
     }
 
     function copyText(id) {
