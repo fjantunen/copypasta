@@ -460,7 +460,7 @@
             <div class="actions">
               ${(p.vars.length || p.flags.length || p.customText !== null) ? `<button class="btn-ghost" onclick="resetCard(${p.id})" title="Reset variables & edits">Reset</button>` : ''}
               <button class="btn-launch" onclick="copyAndLaunch(${p.id}, 'chatgpt')" title="Copy & Open in ChatGPT">ChatGPT ↗</button>
-              <button class="btn-launch" onclick="copyAndLaunch(${p.id}, 'gemini')" title="Copy & Open in Gemini (Paste ready)">Gemini ↗</button>
+              <button class="btn-launch" onclick="copyAndLaunch(${p.id}, 'aistudio')" title="Copy & Open in Google AI Studio">AI Studio ↗</button>
               <button id="copy-btn-${p.id}" onclick="copyText(${p.id})">📋 Copy</button>
             </div>
           </div>
@@ -562,21 +562,24 @@
       copyToClipboardSync(text);
 
       const toast = document.getElementById('toast');
-      toast.textContent = target === 'gemini' ? 'Copied! Paste in Gemini (Ctrl/Cmd+V)' : 'Copied! Opening ChatGPT...';
+      toast.textContent = target === 'aistudio' ? 'Copied! Opening AI Studio...' : 'Copied! Opening ChatGPT...';
       toast.classList.add('show');
       setTimeout(() => {
         toast.classList.remove('show');
         toast.textContent = 'Copied to clipboard!';
       }, 1600);
 
+      const encoded = encodeURIComponent(text);
       if (target === 'chatgpt') {
-        const encoded = encodeURIComponent(text);
         const url = encoded.length <= 2000
           ? `https://chatgpt.com/?q=${encoded}`
           : 'https://chatgpt.com/';
         window.open(url, '_blank', 'noopener,noreferrer');
-      } else if (target === 'gemini') {
-        window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+      } else if (target === 'aistudio') {
+        const url = encoded.length <= 2000
+          ? `https://aistudio.google.com/prompts/new_chat?prompt=${encoded}`
+          : 'https://aistudio.google.com/prompts/new_chat';
+        window.open(url, '_blank', 'noopener,noreferrer');
       }
     }
 
