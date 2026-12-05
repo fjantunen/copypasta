@@ -106,6 +106,7 @@
     }
     .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
     .title { font-weight: 600; font-size: 1.05rem; color: #0f172a; }
+    .core-fn { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
     .card-tags { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
     .card-tags span {
       background: var(--surface-2);
@@ -359,7 +360,9 @@
           const lines = block.trim().split('\n');
           const title = (lines[0] || '').replace(/^#\s*/, '');
           const tags = (lines[1] || '').match(/`([^`]+)`/g)?.map(t => t.replace(/`/g, '')) || [];
-          const body = lines.slice(2).join('\n').trim();
+          const hasCoreFn = (lines[2] || '').startsWith('> ');
+          const coreFunction = hasCoreFn ? lines[2].replace(/^>\s*/, '').trim() : '';
+          const body = lines.slice(hasCoreFn ? 3 : 2).join('\n').trim();
           const vars = [...new Set([...body.matchAll(/\{\{([^}]+)\}\}/g)].map(m => m[1].trim()))];
           const bracketSlots = [];
           if (/<source_text>\s*\[PASTE YOUR DRAFT HERE\]\s*<\/source_text>/.test(body)) {
@@ -371,7 +374,7 @@
             if (!vars.includes('GOAL')) vars.push('GOAL');
           }
           const flags = parseFlags(body);
-          return { id: idx, title, tags, body, vars, bracketSlots, flags, values: {}, flagValues: {}, customText: null };
+          return { id: idx, title, tags, coreFunction, body, vars, bracketSlots, flags, values: {}, flagValues: {}, customText: null };
         }).filter(p => p.title && p.body);
 
         renderTags();
@@ -510,7 +513,7 @@
       const q = document.getElementById('search').value.toLowerCase();
       const filtered = prompts.filter(p => {
         const matchesTag = !activeTag || p.tags.includes(activeTag);
-        const matchesQuery = (p.title + ' ' + p.tags.join(' ') + ' ' + p.body).toLowerCase().includes(q);
+        const matchesQuery = (p.title + ' ' + p.coreFunction + ' ' + p.tags.join(' ') + ' ' + p.body).toLowerCase().includes(q);
         return matchesTag && matchesQuery;
       });
       render(filtered);
@@ -522,6 +525,7 @@
           <div class="header">
             <div>
               <div class="title">${escapeHtml(p.title)}</div>
+              ${p.coreFunction ? `<div class="core-fn">${escapeHtml(p.coreFunction)}</div>` : ''}
               <div class="card-tags">${p.tags.map(t => `<span>#${escapeHtml(t)}</span>`).join('')}</div>
             </div>
             <div class="actions">
