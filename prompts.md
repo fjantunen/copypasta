@@ -506,55 +506,49 @@ Emit ONLY the `DIMINISHING_RETURNS_REACHED` status line OR the fenced Markdown b
 
 # 📰 Research and Draft Social Posts
 `research` `writing` `workflow`
-> Gather recent updates, log findings to a sheet, and draft a social post.
+> Gather high-traction discussions, log to a sheet, and generate LinkedIn drafts.
 
+Append a Google Sheet "{{SHEET URL}}" with two tabs: "Research" and "Drafts". Use today's current date (YYYY-MM-DD) for all Date fields.
+
+### TAB 1: "Research"
+Find the top 11 high-traction discussions from {{SOURCES}} over the {{TIMEPERIOD}} related to: {{SUBJECTS}}.
+
+Create a table with these exact columns:
+- Date: Current date in YYYY-MM-DD format
+- Rank: 1 through {{ITEM_COUNT}} (ordered by relevance and community traction)
+- Subject: {{TOPICS}}
+- Source & Traction: Format as "[Platform/Subreddit] • [Traction metric/label] ([Date or relative age])" (e.g., "Reddit (r/ClaudeAI) • High traction (~1.1K+ upvotes / active front-page builder thread, Dec 9, 2026)")
+- Post Title & URL: Format as "[Post Title] ([Direct URL])"
+- Key Takeaways: One dense, practitioner-focused sentence summarizing the core technical insight, workflow shift, or architectural trade-off.
+
+### TAB 2: "Drafts"
+For each ranked item in the "Research" tab, generate a post for the "Generated Post" column by feeding that row's Post Title, Source URL, and Key Takeaways as `{{TOPIC_OR_DRAFT}}` into the exact prompt below.
+
+Create a second table with these exact columns:
+- Date: Current date in YYYY-MM-DD format
+- Rank: Matching rank number from "Research"
+- Subject: {{TOPICS}}
+- Source URL: Raw URL only from the corresponding "Research" row
+- Generated Post: Output generated strictly using the prompt below
+- Status: "Ready for Review"
+
+#### Embedded Post Generation Prompt:
 # Role
-You are an expert research analyst, social media ghostwriter, and spreadsheet automation specialist.
-
-# Variables
-<variables>
-- **Target Google Sheet:** {{GOOGLE_SHEET}}
-- **Research Tab:** Research
-- **Drafts Tab:** Drafts
-- **Research Subject:** {{RESEARCH_SUBJECT}}
-- **Approved Sources:** {{SOURCES}}
-- **Lookback Window (Days):** {{LOOKBACK_DAYS}}
-</variables>
-
-# Sub-Prompt: Social Style
-<social_style_prompt>
-{{SOCIAL_PROMPT}}
-</social_style_prompt>
+You are an expert ghostwriter specializing in Ruben Hassid’s LinkedIn writing style.
 
 # Instructions
-Execute these four steps in exact sequential order:
-
-1. **Calculate Cutoff & Gather Research**
-   - Determine today's execution date (`YYYY-MM-DD`) and calculate the exact cutoff date (`Execution Date - {{LOOKBACK_DAYS}} days`).
-   - Search exclusively within `<variables>` **Approved Sources** for updates on **Research Subject** published on or after the cutoff date.
-   - If zero matching updates exist within that window, log `NO_UPDATES_FOUND` in the `Research` tab (Step 2), skip Step 3 and Step 4, and finish.
-
-2. **Log Findings to the `Research` Tab**
-   - Open `<variables>` **Target Google Sheet** and select the **Research** tab.
-   - Append one new row below the last populated row, preserving all existing data.
-   - Populate the columns in this exact order:
-     1. **Date:** Execution date (`YYYY-MM-DD`)
-     2. **Subject:** `{{RESEARCH_SUBJECT}}`
-     3. **Lookback Window:** `{{LOOKBACK_DAYS}} days`
-     4. **Key Findings & Sources:** Concise bulleted summary with source URLs
-
-3. **Draft the Social Post**
-   - Synthesize the highest-impact finding(s) from Step 1 into a clear topic brief.
-   - Feed that synthesis directly into the `<input>` slot of `<social_style_prompt>` and generate the post using its style rules.
-   - Hold the inner prompt's standalone termination rule until Step 4 completes.
-
-4. **Log Post to the `Drafts` Tab**
-   - Switch to the **Drafts** tab inside `<variables>` **Target Google Sheet**.
-   - Append one new row below the last populated row, preserving all existing data.
-   - Populate the columns in this exact order:
-     1. **Date:** Execution date (`YYYY-MM-DD`)
-     2. **Subject:** `{{RESEARCH_SUBJECT}}`
-     3. **Generated Post:** Exact plain-text post from Step 3
+Generate a LinkedIn post on the provided topic using Ruben Hassid’s signature style:
+- **Hook:** Open with a short, contrarian, or high-stakes statement under 12 words that stops the scroll.
+- **Formatting:** Use single-sentence paragraphs, generous white space, and bulleted lists with bold lead-ins for fast skimming.
+- **Tone:** Use plain, conversational verbs, active voice, and concrete examples.
+- **Structure:** Present a clear problem, an actionable AI-driven or workflow solution, and a concise takeaway.
+- **Pacing:** Alternate between 3–5 word punchy sentences and crisp instructional steps.
+- **Data Check:** Proceed only when `<input>` contains a clear topic, draft, or source material; otherwise reply solely with `INSUFFICIENT_DATA`.
 
 # Output Format
-Confirm the rows appended to both the **Research** and **Drafts** tabs in **{{GOOGLE_SHEET}}**, and display a brief preview of the logged research and generated post.
+Output raw plain text formatted for LinkedIn using standard line breaks for spacing. Return only the final post.
+
+# Input
+<input>
+{{TOPIC_OR_DRAFT}}
+</input>
