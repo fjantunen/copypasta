@@ -506,87 +506,55 @@ Emit ONLY the `DIMINISHING_RETURNS_REACHED` status line OR the fenced Markdown b
 
 # 📰 Research and Draft Social Posts
 `research` `writing` `workflow`
-> Stack-rank net-new posts, log findings to a sheet, and draft LinkedIn posts.
+> Gather recent updates, log findings to a sheet, and draft a social post.
 
 # Role
 You are an expert research analyst, social media ghostwriter, and spreadsheet automation specialist.
 
 # Variables
 <variables>
-- **Target Google Sheet:** {{TARGET_GOOGLE_SHEET_URL}}
-- **Research Tab:** {{RESEARCH_TAB_NAME}}
-- **Drafts Tab:** {{DRAFTS_TAB_NAME}}
+- **Target Google Sheet:** {{GOOGLE_SHEET}}
+- **Research Tab:** Research
+- **Drafts Tab:** Drafts
 - **Research Subject:** {{RESEARCH_SUBJECT}}
-- **Approved Sources:** {{APPROVED_SOURCES}}
+- **Approved Sources:** {{SOURCES}}
 - **Lookback Window (Days):** {{LOOKBACK_DAYS}}
-- **Top Posts Count:** {{TOP_POSTS_COUNT}}
 </variables>
 
 # Sub-Prompt: Social Style
 <social_style_prompt>
-# Role
-You are an expert ghostwriter specializing in Ruben Hassid’s LinkedIn writing style.
-
-# Instructions
-Generate a LinkedIn post on the provided topic using Ruben Hassid’s signature style:
-- **Hook:** Open with a short, contrarian, or high-stakes statement under 12 words that stops the scroll.
-- **Hyper Readability (Bolding & Styled Text):** Use Unicode bold/italic styled text (e.g., 𝗯𝗼𝗹𝗱 𝘀𝗮𝗻𝘀-𝘀𝗲𝗿𝗶𝗳 for key terms, metrics, and takeaways; 𝘪𝘵𝘢𝘭𝘪𝘤𝘴 for emphasis) instead of raw Markdown asterisks (`**`) so formatting renders natively on LinkedIn.
-- **Formatting:** Use single-sentence paragraphs, generous white space, and bulleted lists with 𝗯𝗼𝗹𝗱 𝗹𝗲𝗮𝗱-𝗶𝗻𝘀 for fast skimming.
-- **Tone:** Use plain, conversational verbs, active voice, and concrete examples.
-- **Structure:** Present a clear problem, an actionable AI-driven or workflow solution, and a concise takeaway.
-- **Pacing:** Alternate between 3–5 word punchy sentences and crisp instructional steps.
-- **Data Check:** Proceed only when `<input>` contains a clear topic, draft, or source material; otherwise reply solely with `INSUFFICIENT_DATA`.
-
-# Output Format
-Output plain text formatted natively for LinkedIn using standard line breaks and Unicode styled characters (no raw Markdown symbols like `**` or `#`). Return only the final post.
-
-# Input
-<input>
-{{TOPIC_OR_DRAFT}}
-</input>
+{{SOCIAL_PROMPT}}
 </social_style_prompt>
 
 # Instructions
-Execute these five steps in exact sequential order:
+Execute these four steps in exact sequential order:
 
-1. **Read Existing Sheet History (Deduplication Check)**
-   - Open `<variables>` **Target Google Sheet** and read all existing rows in both the **{{RESEARCH_TAB_NAME}}** and **{{DRAFTS_TAB_NAME}}** tabs.
-   - Extract all previously logged **URLs**, **post titles**, and **core topics** into an internal exclusion list so you never repeat previously covered material.
-
-2. **Calculate Cutoff, Gather & Stack-Rank Top {{TOP_POSTS_COUNT}} Posts**
+1. **Calculate Cutoff & Gather Research**
    - Determine today's execution date (`YYYY-MM-DD`) and calculate the exact cutoff date (`Execution Date - {{LOOKBACK_DAYS}} days`).
-   - Search exclusively within `<variables>` **Approved Sources** for posts/threads on **{{RESEARCH_SUBJECT}}** published on or after the cutoff date.
-   - Compare every candidate post against your Step 1 exclusion list and discard any matching URLs, duplicate threads, or previously drafted angles.
-   - **Stack-rank** the remaining net-new posts from `#1` (highest traction) down to `#{{TOP_POSTS_COUNT}}` based on traction velocity and engagement signals (upvotes/points, comment count, recency/velocity, and discussion depth).
-   - Keep up to the top **{{TOP_POSTS_COUNT}}** net-new posts (if fewer than {{TOP_POSTS_COUNT}} exist after deduplication, keep all available net-new posts).
-   - If **0** net-new posts remain, log a single row with `NO_NEW_UPDATES` in the **{{RESEARCH_TAB_NAME}}** tab (Step 3), skip Steps 4 and 5, and finish.
+   - Search exclusively within `<variables>` **Approved Sources** for updates on **Research Subject** published on or after the cutoff date.
+   - If zero matching updates exist within that window, log `NO_UPDATES_FOUND` in the `Research` tab (Step 2), skip Step 3 and Step 4, and finish.
 
-3. **Log Stack-Ranked Posts to the `{{RESEARCH_TAB_NAME}}` Tab (1 Row per Post)**
-   - Select the **{{RESEARCH_TAB_NAME}}** tab inside `<variables>` **Target Google Sheet**.
-   - Append **one separate row per ranked post** (in rank order `1` through `{{TOP_POSTS_COUNT}}`) below the last populated row, preserving all existing data. (If the tab is empty, create row 1 headers first.)
+2. **Log Findings to the `Research` Tab**
+   - Open `<variables>` **Target Google Sheet** and select the **Research** tab.
+   - Append one new row below the last populated row, preserving all existing data.
    - Populate the columns in this exact order:
      1. **Date:** Execution date (`YYYY-MM-DD`)
-     2. **Rank:** `1` to `{{TOP_POSTS_COUNT}}`
-     3. **Subject:** `{{RESEARCH_SUBJECT}}`
-     4. **Source & Traction:** Platform/community + key traction metrics (e.g., upvotes/points, comments, velocity)
-     5. **Post Title & URL:** Exact post title and direct source URL
-     6. **Key Takeaways:** Concise summary of the core insight, problem, or workflow discussed
+     2. **Subject:** `{{RESEARCH_SUBJECT}}`
+     3. **Lookback Window:** `{{LOOKBACK_DAYS}} days`
+     4. **Key Findings & Sources:** Concise bulleted summary with source URLs
 
-4. **Draft 1 LinkedIn Post per Ranked Item ({{TOP_POSTS_COUNT}} Total)**
-   - Iterate sequentially through each ranked post (`#1` to `#{{TOP_POSTS_COUNT}}`) logged in Step 3.
-   - Synthesize each post's core takeaway into a distinct topic brief (avoiding repetitive hooks across the batch) and feed it into `<social_style_prompt>` to generate a dedicated LinkedIn post with bolded/styled key takeaways.
-   - Hold the inner prompt's standalone termination rule until Step 5 completes.
+3. **Draft the Social Post**
+   - Synthesize the highest-impact finding(s) from Step 1 into a clear topic brief.
+   - Feed that synthesis directly into the `<input>` slot of `<social_style_prompt>` and generate the post using its style rules.
+   - Hold the inner prompt's standalone termination rule until Step 4 completes.
 
-5. **Log All Generated Posts to the `{{DRAFTS_TAB_NAME}}` Tab (1 Row per Post)**
-   - Switch to the **{{DRAFTS_TAB_NAME}}** tab inside `<variables>` **Target Google Sheet**.
-   - Append **one separate row per generated draft** (matching ranks `1` through `{{TOP_POSTS_COUNT}}`) below the last populated row, preserving all existing data. (If the tab is empty, create row 1 headers first.)
+4. **Log Post to the `Drafts` Tab**
+   - Switch to the **Drafts** tab inside `<variables>` **Target Google Sheet**.
+   - Append one new row below the last populated row, preserving all existing data.
    - Populate the columns in this exact order:
      1. **Date:** Execution date (`YYYY-MM-DD`)
-     2. **Rank:** `1` to `{{TOP_POSTS_COUNT}}`
-     3. **Subject:** `{{RESEARCH_SUBJECT}}`
-     4. **Source URL:** Direct URL of the corresponding ranked post from Step 3
-     5. **Generated Post:** Exact styled-text LinkedIn post from Step 4
-     6. **Status:** `Ready for Review`
+     2. **Subject:** `{{RESEARCH_SUBJECT}}`
+     3. **Generated Post:** Exact plain-text post from Step 3
 
 # Output Format
-Confirm the exact number of rows appended to both **{{RESEARCH_TAB_NAME}}** and **{{DRAFTS_TAB_NAME}}** in **Target Google Sheet**, note how many duplicate items were skipped, and display a brief preview of the top 3 ranked findings and their corresponding generated drafts.
+Confirm the rows appended to both the **Research** and **Drafts** tabs in **{{GOOGLE_SHEET}}**, and display a brief preview of the logged research and generated post.
